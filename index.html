@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Método de Van der Veen</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background-color: #f8f9fa;
+      color: #333;
+    }
+    h1 {
+      color: #2c3e50;
+    }
+    textarea {
+      width: 100%;
+      max-width: 600px;
+    }
+    label {
+      font-weight: bold;
+    }
+    #computeBtn {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #computeBtn:hover {
+      background-color: #0056b3;
+    }
+    #results {
+      margin-top: 20px;
+      background: #ffffff;
+      padding: 15px;
+      border-radius: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      max-width: 600px;
+    }
+    canvas {
+      margin-top: 20px;
+      border: 1px solid #ddd;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <h1>Método de Van&nbsp;der&nbsp;Veen</h1>
+  <!-- Configuração do método e diâmetro -->
+  <div style="margin-bottom:15px;">
+    <label for="methodSelect"><strong>Método de ajuste:</strong></label>
+    <select id="methodSelect">
+      <option value="original">Van der Veen (original)</option>
+      <option value="aoki">Van der Veen modificado por Aoki</option>
+    </select>
+  </div>
+  <div style="margin-bottom:15px;">
+    <label for="diameter"><strong>Diâmetro da estaca, D (mm):</strong></label>
+    <input id="diameter" type="number" min="1" value="500" style="width:100px;">
+  </div>
+  <!-- Entrada de dados com duas áreas lado a lado -->
+  <div style="display:flex; gap:4ch; margin-bottom:10px;">
+    <div style="display:flex; flex-direction:column; align-items:flex-start;">
+      <label for="loadInput"><strong>Cargas (kN)</strong></label>
+      <!-- Reduz a largura para cerca de 1/3 da anterior -->
+      <textarea id="loadInput" rows="12" style="width:100px; height:280px;"></textarea>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-start;">
+      <label for="settlementInput"><strong>Recalques (mm)</strong></label>
+      <textarea id="settlementInput" rows="12" style="width:100px; height:280px;"></textarea>
+    </div>
+  </div>
+  <button id="computeBtn">Calcular ajuste</button>
+  <h2>Resultados</h2>
+  <div id="results">
+    <!-- Os resultados serão exibidos aqui -->
+  </div>
+  <!-- Gráfico posiciona‑se entre resultados e consultas -->
+  <canvas id="chart" width="600" height="400"></canvas>
+  <!-- Consultas -->
+  <div id="queries" style="margin-top:20px; display:none;">
+    <div style="margin-bottom:10px;">
+      <label for="queryLoad"><strong>Calcular recalque s (mm) para carga P (kN):</strong></label>
+      <input id="queryLoad" type="number" step="any" style="width:120px;">
+      <button id="computeSettlementBtn">Calcular s</button>
+      <span id="settlementResult"></span>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label for="querySettlement"><strong>Calcular carga P (kN) para recalque s (mm):</strong></label>
+      <input id="querySettlement" type="number" step="any" style="width:120px;">
+      <button id="computeLoadBtn">Calcular P</button>
+      <span id="loadResult"></span>
+    </div>
+  </div>
+  <!-- Botões de utilidades -->
+  <div style="margin-top:15px;">
+    <button id="helpBtn">Ajuda</button>
+  </div>
+  <!-- Modal de ajuda -->
+  <div id="helpModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div style="background:white; padding:20px; max-width:600px; max-height:80%; overflow-y:auto; border-radius:5px; position:relative;">
+      <button id="closeHelp" style="position:absolute; top:10px; right:10px;">&times;</button>
+      <h2>Ajuda</h2>
+      <p><strong>Metodologia:</strong></p>
+      <p>O método de Van&nbsp;der&nbsp;Veen ajusta uma relação exponencial entre a carga de ensaio (<em>P</em>) e o recalque (<em>s</em>) da estaca para estimar a capacidade de carga do sistema (<em>R</em>). Para cada valor de <em>R</em> testado o programa calcula o coeficiente de determinação <em>r²</em> do gráfico de –ln(1&nbsp;–&nbsp;P/R) em função do recalque. O valor de <em>R</em> que gera o maior <em>r²</em> é selecionado como capacidade de carga estimada.</p>
+      <p>No ajuste <strong>original (van&nbsp;der&nbsp;Veen, 1953)</strong>, a regressão é forçada a passar pela origem (intercepto zero) e a equação adotada é <strong>P = R[1&#x202f;-&#x202f;exp-&#x202f;(a*s)]</strong>, onde <em>a</em> é o parâmetro de inclinação. Já no ajuste <strong>modificado por Aoki (1976)</strong>, a regressão inclui intercepto e a equação torna‑se <strong>P = R[1&#x202f;-&#x202f;exp-&#x202f;(a*s+b)]</strong>, onde <em>a</em> e <em>b</em> são os coeficientes ajustados.</p>
+      <p><strong>Procedimento:</strong></p>
+      <ul>
+        <li>Informe o diâmetro da estaca (<em>D</em>) em milímetros.</li>
+        <li>Escolha o método de ajuste desejado: original (van&nbsp;der&nbsp;Veen, 1953) ou modificado por Aoki (1976).</li>
+        <li>Insira os pares de carga e recalque. Você pode digitar manualmente ou colar de outra fonte. Separe os valores por quebras de linha, espaços ou ponto e vírgula (<code>;</code>).</li>
+        <li>Clique em <em>Calcular ajuste</em> para obter a capacidade de carga (<em>R</em>), o coeficiente de determinação <em>r²</em> e os parâmetros <em>a</em> e <em>b</em> da regressão.</li>
+        <li>Também é possível estimar o recalque correspondente a uma dada carga ou a carga correspondente a um dado recalque.</li>
+      </ul>
+      <!-- Frase removida conforme solicitação -->
+      <p><strong>Referências:</strong><br>
+      Aoki, N. Considerações sobre&nbsp;a&nbsp;capacidade de carga de estacas isoladas. Curso de Extensão Universitária em Engenharia de Fundações, Universidade Gama Filho, Rio de Janeiro, 1976. 44&nbsp;p.<br>
+      Van&nbsp;der&nbsp;Veen, C. The bearing capacity of a pile. In: International Conference on Soil Mechanics and Foundation Engineering, 1953, Zurich, Proceedings... ISSMFE, 1953. v.&nbsp;2, p.&nbsp;84–90.
+      </p>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
